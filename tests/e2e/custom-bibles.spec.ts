@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures';
 test('new edition imports, searches, projects and survives offline reload',async({page,context})=>{
  await page.goto('/');const popup=page.waitForEvent('popup');await page.getByRole('button',{name:'Abrir proyección',exact:true}).click();const output=await popup;
  await page.getByRole('button',{name:'Biblia',exact:true}).click();

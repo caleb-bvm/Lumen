@@ -133,18 +133,21 @@ async function applyRemote(db: LumenDb, remote: RemoteStore, row: RemoteRow, rep
 
 /** Keeps a workspace synchronised: on start, on local changes (debounced), periodically and when back online. */
 export function startSync(db: LumenDb, remote: RemoteStore, options: { maxBlobBytes: number; onStatus: (status: SyncStatus) => void; intervalMs?: number }) {
-  let running = false; let again = false; let stopped = false; let timer: ReturnType<typeof setTimeout> | undefined;
-  const run = async () => {
-    if (stopped) return;
-    if (running) { again = true; return; }
-    running = true; options.onStatus({ state: 'syncing' });
+  let running: Promise<void> | null = null; let again = false; let stopped = false; let timer: ReturnType<typeof setTimeout> | undefined;
+  const run = (): Promise<void> => {
+    if (stopped) return Promise.resolve();
+    if (running) { again = true; return running; }
+    running = once(); return running;
+  };
+  const once = async () => {
+    options.onStatus({ state: 'syncing' });
     try {
       const report = await syncOnce(db, remote, options);
       options.onStatus({ state: report.failed ? 'error' : 'ok', at: Date.now(), report, message: report.failed ? 'Algunos archivos no se pudieron sincronizar; se reintentará.' : undefined });
     } catch (error) {
       options.onStatus({ state: navigator.onLine === false ? 'offline' : 'error', at: Date.now(), message: navigator.onLine === false ? 'Sin conexión: los cambios se guardan en este equipo y se enviarán al volver la red.' : cloudMessage(error) });
     } finally {
-      running = false;
+      running = null;
       if (again && !stopped) { again = false; void run(); }
     }
   };

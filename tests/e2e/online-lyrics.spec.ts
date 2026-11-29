@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 const fixture = { id: 123, trackName: 'Luz de prueba', artistName: 'Lumen · original de prueba', albumName: 'Ensayo local', duration: 120, instrumental: false, plainLyrics: '[Verse 1]\nCaminamos en comunidad.\nCompartimos nuestra voz.\n\n[Chorus]\nCantamos juntos aquí.\n\n[Verse 2]\nUn encuentro para todos.\n\n[Chorus]\nCantamos juntos aquí.' };
 test('a public static deployment searches and imports directly without any local API', async ({ page, context, request }) => {

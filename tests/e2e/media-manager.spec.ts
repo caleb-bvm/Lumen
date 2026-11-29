@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect} from './fixtures';
 test('organizes media, keeps valid files from a mixed upload and protects used files',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Multimedia',exact:true}).click();
  await page.locator('input[type=file][multiple]').evaluate(async element=>{

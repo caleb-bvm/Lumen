@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { pdfFixture } from '../helpers/pdfFixture';
 
 test('imports files above former limits and projects real image, video and PDF from Mi culto', async ({ page, context }) => {

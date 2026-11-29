@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { pdfFixture } from '../helpers/pdfFixture';
 
 const verse = (page: Page, number: number) => page.locator('.verse').filter({ has: page.locator('.verse-number', { hasText: new RegExp(`^${number}$`) }) });

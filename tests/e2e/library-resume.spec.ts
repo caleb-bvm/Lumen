@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 test.beforeEach(async ({page})=>{await page.goto('/');});
 test('video returns to its saved position after projecting another item', async ({ page, context }) => {
   const base64 = await page.evaluate(async () => {

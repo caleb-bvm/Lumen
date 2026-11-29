@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 test.beforeEach(async ({ page }) => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Culto de domingo', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Abrir proyección', exact: true })).toBeEnabled(); });
 
 test('church identity, editable layouts and safe projection survive reload', async ({ page, context }) => {

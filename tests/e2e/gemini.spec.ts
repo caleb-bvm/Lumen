@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // Gemini's UI was retired in favor of the free catalog. The legacy local gateway
 // still has isolated security/credential tests in tests/gemini.test.ts.

@@ -1,4 +1,4 @@
-import { chromium, expect, test } from '@playwright/test';
+import { chromium, expect, test } from './fixtures';
 import { stat, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -10,6 +10,7 @@ test('real near-2GB video has audio, survives switching, pause, blackout and off
   test.setTimeout(300000);
   const profile = await mkdtemp('/tmp/lumen-heavy-profile-');
   const context = await chromium.launchPersistentContext(profile, {headless:true,executablePath:process.env.LUMEN_BROWSER_PATH,viewport:{width:1440,height:1000},baseURL:'http://127.0.0.1:4173'});
+  await context.addInitScript(() => { if (!location.search.includes('output=')) sessionStorage.setItem('lumen-mode', 'guest'); });
   const page = context.pages()[0];
   try {
   const videoPath = join(fixtureRoot!, 'Video-1850MB-audio.mp4');

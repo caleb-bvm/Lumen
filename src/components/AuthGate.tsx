@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { Cloud, CloudOff, Eye, EyeOff, LogOut, RefreshCw, UserRound, Copy } from 'lucide-react';
+import Dexie from 'dexie';
+import { Cloud, CloudOff, Eye, EyeOff, LogOut, RefreshCw, Trash2, UserRound, Copy } from 'lucide-react';
 import { db, initialize, openWorkspace } from '../core/db';
 import { hasSupabase, loadConfig } from '../core/config';
 import type { LumenConfig } from '../core/config';
@@ -139,15 +140,17 @@ export function AuthGate({ children }: { children: (account: ReactNode) => React
     } catch { setError('No se pudo copiar. Tus datos originales no se modificaron.'); } finally { setBusy(false); }
   };
 
-  const signOut = async () => {
-    sync.current?.stop();
+  const signOut = async (wipe = false) => {
     if (info?.kind === 'guest') {
       if (!window.confirm('Al salir del modo invitado se borra todo lo que hiciste en esta sesión. ¿Salir?')) return;
       stopHeartbeat.current(); db.close(); await endGuest(guestDbName());
     } else {
-      try { await sync.current?.syncNow(); } catch { /* best effort */ }
+      if (wipe && !window.confirm('Se cerrará la sesión y se borrará la copia de esta cuenta guardada en este equipo. Lo que ya está en la nube no se borra; los archivos que solo estaban en este equipo se perderán. ¿Continuar?')) return;
+      try { await sync.current?.syncNow(); } catch { /* best effort: unsent changes stay in this computer */ }
+      sync.current?.stop();
       // Local scope: other computers using the same account stay connected.
       await client.current?.auth.signOut({ scope: 'local' }); sessionStorage.removeItem(MODE_KEY);
+      if (wipe) { const name = db.name; db.close(); await Dexie.delete(name); }
     }
     location.replace('/');
   };
@@ -161,7 +164,7 @@ export function AuthGate({ children }: { children: (account: ReactNode) => React
         {error && <p className="auth-error" role="alert">{error}</p>}
       </>;
   if ((screen === 'ready' || screen === 'legacy') && info) return <>
-    {children(<AccountChip info={info} status={status} onSync={() => void sync.current?.syncNow()} onSignOut={() => void signOut()} onCopyLegacy={info.kind === 'account' ? async () => { const summary = await legacySummary(); if (!summary) { window.alert('No hay datos de la versión anterior en este navegador.'); return; } setLegacy(summary); setScreen('legacy'); } : undefined} />)}
+    {children(<AccountChip info={info} status={status} onSync={() => void sync.current?.syncNow()} onSignOut={wipe => void signOut(wipe)} onCopyLegacy={info.kind === 'account' ? async () => { const summary = await legacySummary(); if (!summary) { window.alert('No hay datos de la versión anterior en este navegador.'); return; } setLegacy(summary); setScreen('legacy'); } : undefined} />)}
     {screen === 'legacy' && <div className="auth-overlay" role="dialog" aria-modal="true"><section className="auth-card">{legacyCard}</section></div>}
     {message && <div className="auth-toast" role="status" onClick={() => setMessage('')}>{message}</div>}
   </>;
@@ -176,7 +179,7 @@ export function AuthGate({ children }: { children: (account: ReactNode) => React
       {screen === 'loading' && <p className="muted">{message || 'Preparando Lumen…'}</p>}
       {screen === 'login' && <>
         <h1>Entrar</h1>
-        {cloud ? <form onSubmit={login}>{emailInput}{passwordInput('Contraseña', password, setPassword, 'current-password')}<button className="button primary auth-wide" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form>
+        {cloud ? <form noValidate onSubmit={login}>{emailInput}{passwordInput('Contraseña', password, setPassword, 'current-password')}<button className="button primary auth-wide" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form>
           : <p className="auth-note">Las cuentas aún no están configuradas en este sitio. {config?.problems[0] ?? 'Completa lumen-config.json con los datos de Supabase.'} Mientras tanto puedes usar el modo invitado.</p>}
         {cloud && <div className="auth-links"><button className="text-button" onClick={() => { setError(''); setMessage(''); setScreen('signup'); }}>Crear una cuenta</button><button className="text-button" onClick={() => { setError(''); setMessage(''); setScreen('forgot'); }}>Olvidé mi contraseña</button></div>}
         {needsResend && cloud && <button className="text-button" onClick={() => void resend()} disabled={busy}>Reenviar el correo de confirmación</button>}
@@ -184,7 +187,7 @@ export function AuthGate({ children }: { children: (account: ReactNode) => React
       {screen === 'signup' && <>
         <h1>Crear cuenta</h1>
         <p className="auth-note">Usa un correo real: te enviaremos un mensaje para confirmarlo antes de entrar. Todas las personas que entren con este correo y contraseña verán los mismos cultos y alabanzas.</p>
-        <form onSubmit={signup}>{emailInput}{passwordInput(`Contraseña (mínimo ${MIN_PASSWORD} caracteres)`, password, setPassword, 'new-password')}{passwordInput('Repite la contraseña', confirm, setConfirm, 'new-password')}<button className="button primary auth-wide" disabled={busy}>{busy ? 'Creando…' : 'Crear cuenta'}</button></form>
+        <form noValidate onSubmit={signup}>{emailInput}{passwordInput(`Contraseña (mínimo ${MIN_PASSWORD} caracteres)`, password, setPassword, 'new-password')}{passwordInput('Repite la contraseña', confirm, setConfirm, 'new-password')}<button className="button primary auth-wide" disabled={busy}>{busy ? 'Creando…' : 'Crear cuenta'}</button></form>
         <button className="text-button" onClick={() => { setError(''); setScreen('login'); }}>Ya tengo cuenta</button>
       </>}
       {screen === 'check-email' && <>
@@ -196,12 +199,12 @@ export function AuthGate({ children }: { children: (account: ReactNode) => React
       {screen === 'forgot' && <>
         <h1>Recuperar contraseña</h1>
         <p className="auth-note">Te enviaremos un enlace para crear una contraseña nueva.</p>
-        <form onSubmit={forgot}>{emailInput}<button className="button primary auth-wide" disabled={busy}>Enviar enlace</button></form>
+        <form noValidate onSubmit={forgot}>{emailInput}<button className="button primary auth-wide" disabled={busy}>Enviar enlace</button></form>
         <button className="text-button" onClick={() => { setError(''); setScreen('login'); }}>Volver</button>
       </>}
       {screen === 'recovery' && <>
         <h1>Nueva contraseña</h1>
-        <form onSubmit={recover}>{passwordInput(`Nueva contraseña (mínimo ${MIN_PASSWORD} caracteres)`, password, setPassword, 'new-password')}{passwordInput('Repite la contraseña', confirm, setConfirm, 'new-password')}<button className="button primary auth-wide" disabled={busy}>Guardar contraseña</button></form>
+        <form noValidate onSubmit={recover}>{passwordInput(`Nueva contraseña (mínimo ${MIN_PASSWORD} caracteres)`, password, setPassword, 'new-password')}{passwordInput('Repite la contraseña', confirm, setConfirm, 'new-password')}<button className="button primary auth-wide" disabled={busy}>Guardar contraseña</button></form>
       </>}
       {error && <p className="auth-error" role="alert">{error}</p>}
       {message && screen !== 'loading' && <p className="auth-message" role="status">{message}</p>}
@@ -215,7 +218,7 @@ export function AuthGate({ children }: { children: (account: ReactNode) => React
 
 function clearHash() { history.replaceState(null, '', location.pathname + location.search); }
 
-function AccountChip({ info, status, onSync, onSignOut, onCopyLegacy }: { info: AccountInfo; status?: SyncStatus; onSync: () => void; onSignOut: () => void; onCopyLegacy?: () => void }) {
+function AccountChip({ info, status, onSync, onSignOut, onCopyLegacy }: { info: AccountInfo; status?: SyncStatus; onSync: () => void; onSignOut: (wipe?: boolean) => void; onCopyLegacy?: () => void }) {
   const [open, setOpen] = useState(false);
   const label = info.kind === 'guest' ? 'Invitado' : info.email;
   const state = info.kind === 'guest' ? 'No se guarda' : status?.state === 'syncing' ? 'Sincronizando…' : status?.state === 'ok' ? 'Guardado en la nube' : status?.state === 'offline' ? 'Sin conexión' : status?.state === 'error' ? 'Reintentando' : 'Conectando…';
@@ -229,7 +232,8 @@ function AccountChip({ info, status, onSync, onSignOut, onCopyLegacy }: { info: 
         <button className="button" onClick={onSync}><RefreshCw size={14} />Sincronizar ahora</button>
         {onCopyLegacy && <button className="button" onClick={() => { setOpen(false); onCopyLegacy(); }}><Copy size={14} />Copiar datos de este navegador</button>}
       </>}
-      <button className="button" onClick={onSignOut}><LogOut size={14} />{info.kind === 'guest' ? 'Salir y borrar' : 'Cerrar sesión'}</button>
+      <button className="button" onClick={() => onSignOut()}><LogOut size={14} />{info.kind === 'guest' ? 'Salir y borrar' : 'Cerrar sesión'}</button>
+      {info.kind === 'account' && <button className="button" onClick={() => onSignOut(true)}><Trash2 size={14} />Cerrar sesión y borrar de este equipo</button>}
     </div>}
   </div>;
 }
