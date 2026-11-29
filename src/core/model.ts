@@ -27,12 +27,27 @@ export const themeSchema = z.object({
 export const nativeDeckSchema = z.object({ deckId: z.string().regex(/^[a-f0-9]{64}$/), computerId: z.string().regex(/^[a-f0-9]{32}$/) });
 export const nativeCueSchema = nativeDeckSchema.extend({ slide: z.number().int().min(1).max(80) });
 export type NativeDeck = z.infer<typeof nativeDeckSchema>;
+// PowerPoint para la Web (visor de Microsoft insertado). Ver src/core/webPowerPoint.ts.
+export const WEB_POWERPOINT_HOSTS = ['onedrive.live.com', '1drv.ms', 'sharepoint.com', 'officeapps.live.com', 'office.com', 'microsoft365.com'];
+export const isAllowedEmbedHost = (host: string) => WEB_POWERPOINT_HOSTS.some(allowed => host === allowed || host.endsWith(`.${allowed}`));
+
+const embedUrl = z.string().max(4000).refine(value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && isAllowedEmbedHost(url.hostname.toLowerCase()); } catch { return false; } });
+export const webPowerPointSchema = z.object({
+  title: z.string().min(1).max(200),
+  source: z.enum(['embed', 'onedrive-personal', 'onedrive-business']),
+  embedUrl: embedUrl.optional(),
+  driveId: z.string().max(200).optional(), itemId: z.string().max(200).optional(),
+  /** projector: el visor está en la ventana del proyector. mirror: el visor está en el panel y se refleja. */
+  display: z.enum(['projector', 'mirror']).default('projector'),
+});
+export type WebPowerPoint = z.infer<typeof webPowerPointSchema>;
 export const cueSchema = z.object({
   id, label: z.string().max(180), text: z.string().max(16000),
   subtitle: z.string().max(1000), type: z.enum(['song', 'bible', 'text', 'image', 'video']), mediaId: id.optional(),
   layout: z.enum(['cover', 'editorial', 'lower-third']).optional(), overline: z.string().max(100).optional(),
   originalSlide: z.boolean().optional(),
   nativePowerPoint: nativeCueSchema.optional(),
+  webPowerPoint: webPowerPointSchema.optional(),
 });
 export const autoplaySchema = z.object({ seconds: z.number().int().min(2).max(600), loop: z.boolean() });
 export type AutoplaySettings = z.infer<typeof autoplaySchema>;

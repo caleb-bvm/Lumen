@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, getSnapshot, sessionId as getSessionId, workspaceName } from './db';
 import { acceptSnapshot, snapshotSchema, THEMES } from './model';
 import type { Snapshot, Cue, Theme } from './model';
+import { MicrosoftError, microsoftToken, previewUrl, READ_SCOPES } from './webPowerPoint';
+import { loadConfig } from './config';
 import { advanceNative, nativeCommand, NativePowerPointError, syncNativeOutput } from './nativePowerPoint';
 
 export const blankCue: Cue = { id: 'blank', label: 'Sin contenido', text: '', subtitle: '', type: 'text' };
@@ -60,6 +62,14 @@ export function useController() {
         return false;
       }
       if (next.cue.nativePowerPoint && next.mode === 'live' && !connected) throw new NativePowerPointError('Abre la salida de Lumen en el proyector antes de iniciar PowerPoint. Así podrás volver a Biblia o PDF.');
+      const web = next.cue.webPowerPoint;
+      if (next.mode === 'live' && web?.source === 'onedrive-business' && !web.embedUrl && web.driveId && web.itemId) {
+        // Work/school files: Microsoft gives a short-lived address, so it is requested on every projection.
+        const { microsoftClientId } = await loadConfig();
+        if (!microsoftClientId) throw new MicrosoftError('Falta el ID de aplicación de Microsoft en lumen-config.json.');
+        const embedUrl = await previewUrl(await microsoftToken(microsoftClientId, READ_SCOPES), { driveId: web.driveId, itemId: web.itemId });
+        next.cue = { ...next.cue, webPowerPoint: { ...web, embedUrl } };
+      }
       if (nativeStep) next.cue = await advanceNative(nativeStep.direction, nativeStep.cues);
       else await syncNativeOutput(next, current.current);
       if (signal?.aborted) return false;
@@ -82,7 +92,7 @@ export function useController() {
       if (signal?.aborted) return false;
       current.current = next; setSnapshot(next); channel.current?.postMessage({ type: 'SNAPSHOT', snapshot: next });
       return true;
-    }).catch(error => { if (!signal?.aborted) setError(error instanceof NativePowerPointError ? error.message : 'No se pudo guardar el estado de salida. Revisa el espacio disponible.'); return false; });
+    }).catch(error => { if (!signal?.aborted) setError(error instanceof NativePowerPointError || error instanceof MicrosoftError ? error.message : 'No se pudo guardar el estado de salida. Revisa el espacio disponible.'); return false; });
     queue.current = result.then(() => {});
     return result;
   }, [hasControl, id, connected]);

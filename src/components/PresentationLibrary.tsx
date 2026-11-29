@@ -10,6 +10,7 @@ import { useMediaURL } from './Stage';
 import { Modal } from './Modal';
 import './presentations.css';
 import { NativePowerPointSetup } from './NativePowerPoint';
+import { WebPowerPointConnect } from './WebPowerPoint';
 import { importNativePowerPoint, useNativePowerPoint } from '../core/nativePowerPoint';
 
 function SlideImage({ mediaId, label }: { mediaId: string; label: string }) { const url = useMediaURL(mediaId); return url ? <img src={url} alt={label} /> : <span>Cargando diapositiva…</span>; }
@@ -97,7 +98,8 @@ export function PresentationLibrary({ onAdd, hasControl }: { onAdd: (item: Servi
   }
   const cancel = () => { request.current?.abort(); request.current = null; setBusy(false); setProgress('Importación cancelada. No se guardaron diapositivas.'); if (input.current) input.current.value = ''; if (pdfInput.current) pdfInput.current.value = ''; };
   return <div className="library-page presentation-library">
-    <div className="page-title"><div><span className="eyebrow">TUS DIAPOSITIVAS, DENTRO DE LUMEN</span><h1>Presentaciones</h1><p className="muted">Importa PDF o conecta PowerPoint de Windows para proyectar PPTX con efectos.</p></div><div className="presentation-actions"><button className="button primary" disabled={busy || native.busy} onClick={() => pdfInput.current?.click()}><FileUp size={16} />Importar PDF</button>{status?.available && <button className="button" disabled={busy} onClick={() => input.current?.click()}><FileUp size={16} />Importar PowerPoint</button>}</div></div>
+    <div className="page-title"><div><span className="eyebrow">TUS DIAPOSITIVAS, DENTRO DE LUMEN</span><h1>Presentaciones</h1><p className="muted">Conecta PowerPoint para la Web con sus animaciones, o importa PDF/PPTX como imágenes (funciona sin Internet).</p></div><div className="presentation-actions"><button className="button primary" disabled={busy || native.busy} onClick={() => pdfInput.current?.click()}><FileUp size={16} />Importar PDF</button>{status?.available && <button className="button" disabled={busy} onClick={() => input.current?.click()}><FileUp size={16} />Importar PowerPoint</button>}</div></div>
+    <WebPowerPointConnect onAdd={onAdd} />
     <StorageStatus refreshKey={decks.length} />
     <NativePowerPointSetup hasControl={hasControl} />
     <button className="button primary" disabled={busy || !native.ready || native.busy || !hasControl} onClick={() => input.current?.click()}><FileUp size={16} />Importar PPTX con efectos</button>

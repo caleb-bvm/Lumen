@@ -21,7 +21,7 @@ export default defineConfig({
       globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}', 'pdf-assets/**/*'],
       maximumFileSizeToCacheInBytes: 8000000,
       navigateFallback: '/index.html',
-      navigateFallbackDenylist: [/^\/api\//],
+      navigateFallbackDenylist: [/^\/api\//, /^\/ms-redirect\.html/, /^\/lumen-config\.json/],
       cleanupOutdatedCaches: true,
       skipWaiting: false,
       clientsClaim: true,

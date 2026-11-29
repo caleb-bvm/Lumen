@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../core/db';
 import type { Cue, Theme } from '../core/model';
+import { WebPowerPointStage } from './WebPowerPoint';
 
 export function useMediaURL(id?: string) {
   const asset = useLiveQuery(() => id ? db.media.get(id) : undefined, [id]);
@@ -9,7 +10,7 @@ export function useMediaURL(id?: string) {
   useEffect(() => { if (!asset) { setUrl(undefined); return; } const objectUrl = URL.createObjectURL(asset.blob); setUrl(objectUrl); return () => URL.revokeObjectURL(objectUrl); }, [asset]);
   return url;
 }
-export function Stage({ cue, theme, mode = 'live', full = false, playing = true }: { cue: Cue; theme: Theme; mode?: 'live' | 'clear' | 'black'; full?: boolean; playing?: boolean }) {
+function BaseStage({ cue, theme, mode = 'live', full = false, playing = true }: { cue: Cue; theme: Theme; mode?: 'live' | 'clear' | 'black'; full?: boolean; playing?: boolean }) {
   const originalSlide = cue.type === 'image' && cue.originalSlide;
   const url = useMediaURL(cue.mediaId); const video = useRef<HTMLVideoElement>(null);
   const backgroundURL = useMediaURL(originalSlide ? undefined : theme.backgroundMediaId); const backgroundVideo = useRef<HTMLVideoElement>(null);
@@ -74,4 +75,10 @@ export function Stage({ cue, theme, mode = 'live', full = false, playing = true 
     </div>}
     {mode === 'black' && <div className="black-cover" />}
   </div>;
+}
+
+type StageProps = { cue: Cue; theme: Theme; mode?: 'live' | 'clear' | 'black'; full?: boolean; playing?: boolean };
+/** PowerPoint para la Web cues use Microsoft's viewer; everything else keeps Lumen's renderer. */
+export function Stage(props: StageProps) {
+  return props.cue.webPowerPoint ? <WebPowerPointStage cue={props.cue} mode={props.mode ?? 'live'} full={!!props.full} /> : <BaseStage {...props} />;
 }
