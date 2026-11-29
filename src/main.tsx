@@ -6,7 +6,8 @@ import './styles.css';
 import './styles-enhancements.css';
 import './styles-professional.css';
 import App, { Output } from './App';
-import { initialize } from './core/db';
+import { openWorkspace, WORKSPACE_DB_PATTERN } from './core/db';
+import { AuthGate } from './components/AuthGate';
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };
@@ -15,6 +16,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: boolean 
   render() { return this.state.error ? <div className="boot"><h1>No pudimos abrir este espacio.</h1><p>Tu biblioteca sigue guardada en este navegador. Recarga para volver a intentarlo.</p><button className="button primary" onClick={() => location.reload()}>Recargar Lumen</button></div> : this.props.children; }
 }
 const root = createRoot(document.getElementById('root')!);
-const output = new URLSearchParams(location.search).get('output');
-if (output && /^[a-zA-Z0-9-]{1,120}$/.test(output)) root.render(<Output sessionId={output} />);
-else initialize().then(() => root.render(<ErrorBoundary><App /></ErrorBoundary>)).catch(() => root.render(<div className="boot"><h1>No se pudo abrir el almacenamiento.</h1><p>Permite el almacenamiento de este sitio, comprueba el espacio disponible y recarga Lumen.</p><button className="button" onClick={() => location.reload()}>Volver a intentar</button></div>));
+const params = new URLSearchParams(location.search);
+const output = params.get('output');
+const workspace = params.get('ws') ?? '';
+if (output && /^[a-zA-Z0-9-]{1,120}$/.test(output)) {
+  // The projector window reads the same local workspace (account, guest or legacy) as the panel.
+  try { if (WORKSPACE_DB_PATTERN.test(workspace)) openWorkspace(workspace); } catch { /* keep default */ }
+  root.render(<Output sessionId={output} />);
+} else root.render(<ErrorBoundary><AuthGate>{account => <App account={account} />}</AuthGate></ErrorBoundary>);

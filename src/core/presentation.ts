@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { db, getSnapshot, sessionId as getSessionId } from './db';
+import { db, getSnapshot, sessionId as getSessionId, workspaceName } from './db';
 import { acceptSnapshot, snapshotSchema, THEMES } from './model';
 import type { Snapshot, Cue, Theme } from './model';
 import { advanceNative, nativeCommand, NativePowerPointError, syncNativeOutput } from './nativePowerPoint';
@@ -7,6 +7,8 @@ import { advanceNative, nativeCommand, NativePowerPointError, syncNativeOutput }
 export const blankCue: Cue = { id: 'blank', label: 'Sin contenido', text: '', subtitle: '', type: 'text' };
 export const initialSnapshot = (sessionId: string): Snapshot => ({ protocol: 1, sessionId, sequence: 0, cue: blankCue, theme: THEMES[0], mode: 'black', mediaPlaying: true, updatedAt: Date.now() });
 export const channelName = (id: string) => `lumen-output-${id}`;
+/** Last projector window opened by this panel (same origin), used to hand it a live mirror stream. */
+export const outputWindowRef: { current: Window | null } = { current: null };
 
 export function useController() {
   const [id] = useState(getSessionId);
@@ -86,7 +88,8 @@ export function useController() {
   }, [hasControl, id, connected]);
 
   const openOutput = useCallback(() => {
-    const output = window.open(`${location.origin}/?output=${encodeURIComponent(id)}`, `lumen-${id}`, 'popup,width=1280,height=720');
+    const output = window.open(`${location.origin}/?output=${encodeURIComponent(id)}&ws=${encodeURIComponent(workspaceName)}`, `lumen-${id}`, 'popup,width=1280,height=720');
+    outputWindowRef.current = output;
     if (!output) { setError('El navegador bloqueó la ventana. Permite ventanas emergentes para Lumen y vuelve a abrirla.'); return; }
     output.focus();
   }, [id]);

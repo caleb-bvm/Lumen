@@ -7,19 +7,38 @@ import { z } from 'zod';
 import { THEMES, songItem, textItem, uid, songSchema, themeSchema, serviceSchema, nextSundayDate, presentationSchema } from './model';
 import type { Song, Theme, Service, MediaAsset, Snapshot, PresentationDeck } from './model';
 
-const db = new Dexie('lumen-church-v1') as Dexie & {
+export type LumenDb = Dexie & {
   songs: EntityTable<Song, 'id'>; themes: EntityTable<Theme, 'id'>; services: EntityTable<Service, 'id'>;
   media: EntityTable<MediaAsset, 'id'>; state: EntityTable<{ id: string; value: unknown }, 'id'>;
   presentations: EntityTable<PresentationDeck, 'id'>;
+  sync: EntityTable<{ key: string; hash: string }, 'key'>;
 };
-db.version(1).stores({ songs: 'id,title,updatedAt', themes: 'id', services: 'id,updatedAt', media: 'id,hash', state: 'id' });
-db.version(2).stores({ presentations: 'id,sourceHash,createdAt' });
-export { db };
+/** Database used by Lumen 0.5 and earlier. It is never deleted or modified by account mode. */
+export const LEGACY_DB = 'lumen-church-v1';
+export const WORKSPACE_DB_PATTERN = /^lumen-(church-v1|account-[a-f0-9-]{36}|guest-[a-f0-9-]{36})$/;
+export function createDb(name: string): LumenDb {
+  const instance = new Dexie(name) as LumenDb;
+  instance.version(1).stores({ songs: 'id,title,updatedAt', themes: 'id', services: 'id,updatedAt', media: 'id,hash', state: 'id' });
+  instance.version(2).stores({ presentations: 'id,sourceHash,createdAt' });
+  instance.version(3).stores({ sync: 'key' });
+  return instance;
+}
+// Live binding: every module reads the workspace chosen at startup (account, guest or legacy).
+let db = createDb(LEGACY_DB);
+let workspaceName = LEGACY_DB;
+export { db, workspaceName };
+export function openWorkspace(name: string) {
+  if (!WORKSPACE_DB_PATTERN.test(name)) throw new Error('Espacio de trabajo no válido.');
+  if (name === workspaceName && db.isOpen()) return db;
+  db.close(); db = createDb(name); workspaceName = name; return db;
+}
 
-export async function initialize() {
+export async function initialize({ samples = true }: { samples?: boolean } = {}) {
   await db.transaction('rw', db.songs, db.themes, db.services, db.state, async () => {
     for (const theme of THEMES) if (!await db.themes.get(theme.id)) await db.themes.add(theme);
     if (await db.state.get('initialized')) return;
+    // Accounts start empty: no sample songs or services from anyone else.
+    if (!samples) { await db.state.put({ id: 'initialized', value: true }); return; }
     const make = (id: string, title: string, sections: [string, string][], arrangement: number[]): Song => ({
       id, title, artist: 'Lumen · canción de muestra', source: 'Texto original de demostración de Lumen', rights: 'original', updatedAt: Date.now(),
       sections: sections.map(([label, text], i) => ({ id: `${id}-${i}`, label, text })), arrangement: arrangement.map(i => `${id}-${i}`),
