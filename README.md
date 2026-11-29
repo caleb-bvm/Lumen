@@ -4,9 +4,13 @@ Plataforma local-first para preparar y controlar el contenido proyectado durante
 
 ## Estado actual
 
-**PDF en el navegador y nueva integración con PowerPoint de Windows.** Actualización del 21 de septiembre de 2026. El auxiliar nativo está preparado para instalar y ensayar; la reproducción real todavía requiere validación en Windows con PowerPoint.
+**Versión 0.7 · cuentas y PowerPoint para la Web.** Actualización del 29 de noviembre de 2026.
 
-La aplicación ya permite preparar un culto y controlarlo desde una ventana mientras otra muestra la proyección. Incluye guardado en el navegador y una copia offline de la aplicación y la Biblia. La búsqueda de alabanzas utiliza el catálogo gratuito; Gemini ya no aparece en la interfaz. Las cuentas y la sincronización en la nube siguen pendientes.
+- Al abrir Lumen se entra con **correo y contraseña** (correo confirmado por mensaje, contraseña de 8 caracteres o más, recuperación por correo) o **como invitado** (no se guarda nada). Cada correo tiene su propio espacio; varias personas con la misma cuenta ven los mismos cultos y alabanzas desde distintos equipos. Las claves de Supabase van en `dist/lumen-config.json`.
+- **PowerPoint para la Web** se puede insertar con sus animaciones y transiciones (las que la versión web admite). Los botones de Lumen no pueden avanzarla: se controla dentro del visor o se refleja desde el panel. Ver `docs/21-powerpoint-web-analisis.md`.
+- Importar PDF y PPTX como imágenes sigue disponible como alternativa sin Internet.
+
+Guía paso a paso: [`docs/GUIA-LUMEN-0.7.md`](docs/GUIA-LUMEN-0.7.md). Pruebas y limitaciones: [`docs/PRUEBAS-Y-LIMITACIONES-0.7.md`](docs/PRUEBAS-Y-LIMITACIONES-0.7.md).
 
 ## Abrir en esta Mac
 
