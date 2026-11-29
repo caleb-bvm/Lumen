@@ -1,0 +1,17 @@
+import { useRef, useState } from 'react';
+import { ImagePlus, Sparkles } from 'lucide-react';
+import { addMedia } from '../core/db';
+import type { MediaAsset, Theme } from '../core/model';
+
+export function BackgroundEditor({ theme, media, onSave, onError, onApply, onPause, paused, hasControl }: { theme: Theme; media: MediaAsset[]; onSave: (patch: Partial<Theme>) => Promise<void>; onError: (message: string) => void; onApply: () => void; onPause: () => void; paused: boolean; hasControl: boolean }) {
+  const input = useRef<HTMLInputElement>(null); const [busy, setBusy] = useState(false);
+  const upload = async (file?: File) => { if (!file) return; setBusy(true); try { const asset = await addMedia(file); await onSave({ backgroundMediaId: asset.id, backgroundMediaType: asset.type }); } catch (e) { onError((e as Error).message); } finally { setBusy(false); if (input.current) input.current.value = ''; } };
+  return <section className="background-editor"><div className="section-heading"><div><span className="eyebrow">HAZLO TUYO</span><h3>Fondo de {theme.name}</h3></div><Sparkles size={22} /></div>
+    <p className="muted">Pon tus imágenes detrás de las letras, usa un video en bucle o elige movimiento suave. Todo se guarda en este equipo.</p>
+    <div className="background-fields"><label>Imagen o video de fondo<select value={theme.backgroundMediaId ?? ''} onChange={e => { const asset = media.find(m => m.id === e.target.value); void onSave({ backgroundMediaId: asset?.id, backgroundMediaType: asset?.type }); }}><option value="">Diseño de Lumen</option>{media.map(m => <option value={m.id} key={m.id}>{m.type === 'video' ? 'Video' : 'Imagen'} · {m.name}</option>)}</select></label><button className="button" disabled={busy} onClick={() => input.current?.click()}><ImagePlus size={18} />{busy ? 'Guardando fondo…' : 'Subir mi fondo'}</button></div>
+    <input ref={input} type="file" aria-label="Subir fondo personalizado" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden onChange={e => void upload(e.target.files?.[0])} />
+    <div className="background-fields"><label>Movimiento<select value={theme.motion ?? 'none'} onChange={e => void onSave({ motion: e.target.value as Theme['motion'] })}><option value="none">Sin movimiento</option><option value="drift">Deriva lenta</option><option value="breathe">Respiración suave</option><option value="flow">Flujo de luz</option></select></label><label>Duración del movimiento: {theme.motionSpeed ?? 40} segundos<input type="range" min="15" max="90" step="5" value={theme.motionSpeed ?? 40} onChange={e => void onSave({ motionSpeed: Number(e.target.value) })} /></label><label>Oscurecer fondo: {Math.round(theme.dim * 100)} %<input type="range" min="0" max="0.85" step="0.05" value={theme.dim} onChange={e => void onSave({ dim: Number(e.target.value) })} /></label></div>
+    <div className="split"><button className="button primary" disabled={!hasControl} onClick={onApply}>Aplicar estilo a la salida actual</button><button className="button" disabled={!hasControl} onClick={onPause}>{paused ? 'Reanudar movimiento en salida' : 'Pausar movimiento en salida'}</button></div>
+    <p className="small muted">Las imágenes de fondo llenan la pantalla y pueden recortarse en los bordes. Videos sin audio. Los cambios no alteran la salida hasta que los apliques o proyectes otra diapositiva. Se respeta la preferencia de movimiento reducido del equipo para las animaciones.</p>
+  </section>;
+}

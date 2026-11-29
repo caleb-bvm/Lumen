@@ -1,0 +1,11 @@
+{
+  "version": "Reina-Valera 1909",
+  "source": "https://ebible.org/Scriptures/spaRV1909_vpl.zip",
+  "license": "Dominio público",
+  "licenseUrl": "https://ebible.org/details.php?id=spaRV1909",
+  "retrieved": "2026-09-11",
+  "sourceSha256": "9d7aff52765d9e67b5d11ff667b6953319af39454ea32c53d6743401720594aa",
+  "books": 66,
+  "verses": 31102,
+  "modifications": "Sin cambios al texto. Conversión de VPL a JSON."
+}

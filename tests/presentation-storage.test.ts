@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { db, initialize, exportBackup, importBackup, hashBlob, preflight } from '../src/core/db';
+import { presentationItem } from '../src/core/model';
+import Dexie from 'dexie';
+import { removePresentationFromLibrary, restorePresentationToLibrary, savePresentationImages, savePresentation } from '../src/core/presentations';
+
+beforeEach(async () => {
+  vi.stubGlobal('FileReader', class {
+    result = ''; onload?: () => void; onerror?: () => void;
+    readAsDataURL(blob: Blob) { void blob.arrayBuffer().then(data => { this.result = `data:${blob.type};base64,${Buffer.from(data).toString('base64')}`; this.onload?.(); }).catch(() => this.onerror?.()); }
+  });
+  await db.delete(); await db.open(); await initialize();
+});
+afterEach(() => vi.unstubAllGlobals());
+it('preserves native references and hidden-slide numbering without confusing static imports or backups', async () => {
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 1920, height: 1080, close: vi.fn() }));
+  const file = new File(['PPTX fixture'], 'Original.pptx');
+  const sourceHash = await hashBlob(file);
+  const nativePowerPoint = { deckId: sourceHash, computerId: 'a'.repeat(32) };
+  const raw = { warnings: [], slides: [{ number: 1, data: '/9j/2Q==' }, { number: 3, data: '/9j/2Q==' }] };
+  const native = await savePresentation(file, raw, undefined, nativePowerPoint);
+  expect(native.slides.map(slide => slide.number)).toEqual([1, 3]);
+  const item = presentationItem(native);
+  expect(item.cues[1].nativePowerPoint).toEqual({ ...nativePowerPoint, slide: 3 });
+  const service = (await db.services.get('sunday-service'))!;
+  await db.services.put({ ...service, items: [...service.items, item] });
+  await importBackup(await exportBackup());
+  const copy = (await db.services.toArray()).find(entry => entry.id !== service.id)!;
+  expect(copy.items.at(-1)?.cues[1].nativePowerPoint).toEqual({ ...nativePowerPoint, slide: 3 });
+  const image = new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' });
+  const flat = await savePresentationImages(file, [image], []);
+  expect(flat.nativePowerPoint).toBeUndefined(); expect(flat.id).not.toBe(native.id);
+  const otherMachine = await savePresentation(file, raw, undefined, { ...nativePowerPoint, computerId: 'b'.repeat(32) });
+  expect(otherMachine.id).not.toBe(native.id);
+  await expect(savePresentation(file, raw, undefined, { ...nativePowerPoint, deckId: 'f'.repeat(64) })).rejects.toThrow('otro archivo');
+  await expect(savePresentation(file, { ...raw, slides: [...raw.slides].reverse() }, undefined, nativePowerPoint)).rejects.toThrow('orden');
+});
+it('stores PDF pages atomically, deduplicates and includes them in backups', async () => {
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 1920, height: 1080, close: vi.fn() }));
+  const image = new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' });
+  const file = new File(['%PDF-1.7 test'], 'Anuncios.PDF');
+  const deck = await savePresentationImages(file, [image, image], ['Revisar']);
+  expect(deck.title).toBe('Anuncios'); expect(deck.slides.map(slide => slide.number)).toEqual([1, 2]);
+  expect((await db.media.toArray()).filter(asset => asset.presentationSlide)).toHaveLength(2);
+  expect(await savePresentationImages(file, [image], [], undefined)).toEqual(deck);
+  expect(await db.presentations.count()).toBe(1);
+  const backup = JSON.parse(await exportBackup());
+  expect(backup.presentations[0].sourceName).toBe('Anuncios.PDF');
+  await importBackup(JSON.stringify(backup)); expect(await db.presentations.count()).toBe(2);
+});
+it('leaves no slides behind on invalid images, dimensions, cancellation or transaction failure', async () => {
+  const image = new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' });
+  const file = new File(['%PDF-1.7 test'], 'Atomic.pdf');
+  const initialMedia = await db.media.count();
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 1920, height: 1080, close: vi.fn() }));
+  await expect(savePresentationImages(file, [image, new Blob(['bad'], { type: 'image/jpeg' })], [])).rejects.toThrow('verificar');
+  const controller = new AbortController(); controller.abort();
+  await expect(savePresentationImages(file, [image], [], controller.signal)).rejects.toThrow();
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 3000, height: 100, close: vi.fn() }));
+  await expect(savePresentationImages(file, [image], [])).rejects.toThrow('dimensiones');
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 1920, height: 1080, close: vi.fn() }));
+  const failedWrite = vi.spyOn(db.presentations, 'add').mockRejectedValueOnce(new DOMException('Full', 'QuotaExceededError'));
+  await expect(savePresentationImages(file, [image], [])).rejects.toThrow('Full'); failedWrite.mockRestore();
+  await expect(savePresentation(file, { warnings: [], slides: [{ number: 2, data: '/9j/2Q==' }] })).rejects.toThrow('orden');
+  expect(await db.presentations.count()).toBe(0); expect(await db.media.count()).toBe(initialMedia);
+});
+it('deletes only the library entry, preserves service and live assets, and supports undo', async () => {
+  const blob = new Blob(['fixture image'], { type: 'image/jpeg' });
+  await db.media.add({ id: 'slide', name: 'slide.jpg', type: 'image', mime: 'image/jpeg', blob, hash: await hashBlob(blob), size: blob.size, createdAt: 1, presentationSlide: true });
+  const deck = { id: 'deck', title: 'Presentación', sourceName: 'test.pptx', sourceHash: 'a'.repeat(64), createdAt: 1, warnings: [], slides: [{ mediaId: 'slide', number: 1 }] };
+  await db.presentations.add(deck);
+  const service = (await db.services.get('sunday-service'))!; service.items.push(presentationItem(deck)); await db.services.put(service);
+  await db.state.put({ id: 'live-fixture', value: service.items.at(-1)!.cues[0] });
+  expect(await removePresentationFromLibrary(deck.id)).toEqual(deck);
+  expect(await db.presentations.count()).toBe(0);
+  expect(await db.media.get('slide')).toBeDefined();
+  expect(await db.services.get(service.id)).toEqual(service);
+  expect((await db.state.get('live-fixture'))?.value).toEqual(service.items.at(-1)!.cues[0]);
+  expect(await preflight(service)).toEqual([]);
+  expect(JSON.parse(await exportBackup()).presentations).toEqual([]);
+  expect(await restorePresentationToLibrary(deck)).toEqual(deck);
+  expect(await db.presentations.count()).toBe(1);
+  await expect(removePresentationFromLibrary('missing')).rejects.toThrow('ya no está');
+  expect(await restorePresentationToLibrary({ ...deck, id: 'duplicate' })).toEqual(deck);
+  expect(await db.presentations.count()).toBe(1);
+});
+it('upgrades an existing version-one library without losing saved work', async () => {
+  const song = (await db.songs.toArray())[0];
+  await db.delete();
+  const legacy = new Dexie('lumen-church-v1');
+  legacy.version(1).stores({ songs: 'id,title,updatedAt', themes: 'id', services: 'id,updatedAt', media: 'id,hash', state: 'id' });
+  await legacy.open();
+  await legacy.table('songs').add({ ...song, title: 'Mi canción conservada' });
+  await legacy.table('state').put({ id: 'operator-preference', value: 'saved' });
+  legacy.close(); await db.open();
+  expect((await db.songs.get(song.id))?.title).toBe('Mi canción conservada');
+  expect((await db.state.get('operator-preference'))?.value).toBe('saved');
+  expect(await db.presentations.count()).toBe(0);
+});
+it('backs up presentation library and slide cues, remapping images on import', async () => {
+  const blob = new Blob(['fixture image'], { type: 'image/jpeg' });
+  await db.media.add({ id: 'slide', name: 'slide.jpg', type: 'image', mime: 'image/jpeg', blob, hash: await hashBlob(blob), size: blob.size, createdAt: 1, presentationSlide: true });
+  const deck = { id: 'deck', title: 'Presentación', sourceName: 'test.pptx', sourceHash: 'a'.repeat(64), createdAt: 1, warnings: [], slides: [{ mediaId: 'slide', number: 1 }] };
+  await db.presentations.add(deck);
+  const service = (await db.services.get('sunday-service'))!; service.items.push(presentationItem(deck)); await db.services.put(service);
+  await importBackup(await exportBackup());
+  const imported = (await db.presentations.toArray()).find(item => item.id !== 'deck')!;
+  expect(imported.slides[0].mediaId).not.toBe('slide');
+  expect((await db.media.get(imported.slides[0].mediaId))?.presentationSlide).toBe(true);
+  const importedService = (await db.services.toArray()).find(item => item.id !== service.id)!;
+  expect(importedService.items.at(-1)?.cues[0]).toMatchObject({ originalSlide: true, mediaId: imported.slides[0].mediaId });
+  expect(await preflight(importedService)).toEqual([]);
+});
+it('rejects a missing slide atomically and still accepts older backups without presentations', async () => {
+  const backup = JSON.parse(await exportBackup());
+  backup.presentations = [{ id: 'deck', title: 'Test', sourceName: 'test.pptx', sourceHash: 'a'.repeat(64), createdAt: 1, warnings: [], slides: [{ mediaId: 'missing', number: 1 }] }];
+  await expect(importBackup(JSON.stringify(backup))).rejects.toThrow('Faltan diapositivas');
+  expect(await db.presentations.count()).toBe(0); expect(await db.services.count()).toBe(1);
+  delete backup.presentations; await importBackup(JSON.stringify(backup)); expect(await db.services.count()).toBe(2);
+});

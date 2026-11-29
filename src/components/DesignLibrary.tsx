@@ -1,0 +1,19 @@
+import { useState } from 'react';
+import { ArrowRight, LayoutTemplate, Plus } from 'lucide-react';
+import { DESIGNS, designItem } from '../core/planning';
+import type { ServiceItem, Theme } from '../core/model';
+import { Stage } from './Stage';
+import { Modal } from './Modal';
+
+export function DesignLibrary({ theme, church, onAdd }: { theme: Theme; church: string; onAdd: (item: ServiceItem) => void }) {
+  const [selected, setSelected] = useState<typeof DESIGNS[number]>();
+  const [title, setTitle] = useState(''); const [body, setBody] = useState(''); const [overline, setOverline] = useState('');
+  const [layout, setLayout] = useState<typeof DESIGNS[number]['layout']>('cover');
+  const draft = selected ? designItem({ ...selected, layout }, title, body, overline, church) : undefined;
+  return <div className="library-page design-library"><div className="page-title"><div><span className="eyebrow">CADA DETALLE COMUNICA</span><h1>Estudio de diseños</h1><p className="muted">Un punto de partida cuidado. Una identidad que se siente tuya.</p></div><span className="status-chip"><LayoutTemplate size={16} />6 diseños editables</span></div>
+    <div className="design-intro"><div><span className="eyebrow">LISTOS PARA TU PRÓXIMO ENCUENTRO</span><h2>Tu mensaje.<br />Con intención.</h2><p>Bienvenidas, mensajes, invitados y anuncios. Personaliza el texto, elige una composición y añádelo al programa.</p></div><div className="design-intro-preview"><Stage cue={designItem(DESIGNS[0], 'Una comunidad.\nMuchas historias.', '', church.toUpperCase().slice(0, 100), 'JUNTOS, EN UN MISMO LUGAR').cues[0]} theme={{ ...theme, fontSize: 6 }} playing={false} /></div></div>
+    <div className="design-grid">{DESIGNS.map((d, index) => <button className="design-card" key={d.id} onClick={() => { setSelected(d); setTitle(d.title); setBody(d.body); setOverline(d.overline); setLayout(d.layout); }}><div className="design-card-stage"><Stage cue={designItem(d, d.title, d.body, d.overline, church).cues[0]} theme={theme} playing={false} /></div><div className="design-card-caption"><span className="design-index">0{index + 1}</span><div><strong>{d.name}</strong><small>{d.purpose}</small></div><ArrowRight size={17} /></div></button>)}</div>
+    <p className="library-footnote">Usan el tema de proyección del culto. Los textos son propuestas originales de Lumen; revisa y completa nombres, fechas y lugares antes de proyectar.</p>
+    {selected && draft && <Modal title={`Personalizar · ${selected.name}`} wide onClose={() => setSelected(undefined)}><div className="design-composer"><div><label>Encabezado pequeño<input maxLength={100} value={overline} onChange={e => setOverline(e.target.value)} /></label><label>Mensaje principal<input autoFocus maxLength={100} value={title} onChange={e => setTitle(e.target.value)} /></label><label>Texto complementario<textarea maxLength={260} rows={4} value={body} onChange={e => setBody(e.target.value)} /></label><label>Composición<select aria-label="Composición" value={layout} onChange={e => setLayout(e.target.value as typeof layout)}><option value="cover">Portada centrada</option><option value="editorial">Editorial a la izquierda</option><option value="lower-third">Rótulo inferior</option></select></label></div><div className="design-composer-preview"><span className="eyebrow">VISTA PREVIA · NO ESTÁ AL AIRE</span><div><Stage cue={draft.cues[0]} theme={theme} /></div><p className="muted">{church} · {theme.name}<br />El texto se adapta al área segura de la pantalla.</p></div></div><div className="modal-footer"><button className="button" onClick={() => setSelected(undefined)}>Cancelar</button><button className="button primary" disabled={!title.trim()} onClick={() => { onAdd(draft); setSelected(undefined); }}><Plus size={16} />Añadir diseño al culto</button></div></Modal>}
+  </div>;
+}

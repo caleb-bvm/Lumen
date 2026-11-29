@@ -1,0 +1,58 @@
+import { test, expect } from '@playwright/test';
+test.beforeEach(async ({page})=>{await page.goto('/');});
+test('video returns to its saved position after projecting another item', async ({ page, context }) => {
+  const base64 = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180;
+    const ctx = canvas.getContext('2d')!; const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' }); const chunks: BlobPart[] = [];
+    const done = new Promise<string>(resolve => { recorder.ondataavailable = e => chunks.push(e.data); recorder.onstop = () => { const reader = new FileReader(); reader.onload = () => resolve((reader.result as string).split(',')[1]); reader.readAsDataURL(new Blob(chunks, { type: 'video/webm' })); stream.getTracks().forEach(t => t.stop()); }; });
+    recorder.start(); let n = 0;
+    await new Promise<void>(resolve => { const timer = setInterval(() => { ctx.fillStyle = n++ % 2 ? '#41693a' : '#2a493d'; ctx.fillRect(0, 0, 320, 180); if (n > 10) { clearInterval(timer); resolve(); } }, 100); });
+    recorder.stop(); return done;
+  });
+  await page.getByRole('button', { name: 'Multimedia', exact: true }).click();
+  await page.locator('input[type=file][multiple]').setInputFiles({ name: 'Prueba de video.webm', mimeType: 'video/webm', buffer: Buffer.from(base64, 'base64') });
+  await expect(page.locator('.media-card')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Añadir Prueba de video.webm' }).click();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const popup = page.waitForEvent('popup'); await page.getByRole('button', { name: 'Abrir proyección', exact: true }).click(); let output = await popup;
+  await page.locator('.preview-take').click();
+  await expect(output.locator('video')).toBeVisible();
+  await expect.poll(() => output.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Pausar video', exact: true }).click();
+  await expect.poll(() => output.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBeTruthy();
+  await output.locator('video').evaluate((v: HTMLVideoElement) => { v.currentTime = 0.5; });
+  await page.locator('.program-select').filter({ hasText: 'Bienvenida' }).click(); await page.locator('.preview-take').click();
+  await expect(output.locator('video.stage-media')).toHaveCount(0);
+  await page.locator('.program-select').filter({ hasText: 'Prueba de video' }).click(); await page.locator('.preview-take').click();
+  await expect.poll(() => output.locator('video.stage-media').evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThanOrEqual(0.5);
+  await page.getByRole('button', { name: 'Pausar video', exact: true }).click();
+  await output.close();
+  const reopened = page.waitForEvent('popup'); await page.getByRole('button', {name:'Abrir proyección',exact:true}).click(); output = await reopened;
+  await expect.poll(()=>output.locator('video.stage-media').evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThanOrEqual(0.5);
+  await context.setOffline(true); await output.reload();
+  await expect(output.locator('video')).toBeVisible();
+  await expect.poll(() => output.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBeTruthy();
+  await page.getByRole('button', { name: 'Multimedia', exact: true }).click();
+  await page.getByRole('button', { name: 'Usar como fondo', exact: true }).click();
+  await page.getByRole('button', { name: /Mi culto/ }).click();
+  await page.locator('.program-select').filter({ hasText: 'Luz en el camino' }).click();
+  await page.locator('.preview-take').click();
+  await expect(output.locator('video.custom-background')).toBeVisible();
+  await expect(output.locator('.stage-text')).toContainText('En el silencio');
+  await page.getByRole('button', { name: 'Temas', exact: true }).click();
+  await expect.poll(() => output.locator('video.custom-background').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Pausar movimiento en salida', exact: true }).click();
+  await expect.poll(() => output.locator('video.custom-background').evaluate((v: HTMLVideoElement) => v.paused)).toBeTruthy();
+  await output.reload(); await expect(output.locator('video.custom-background')).toBeVisible();
+  await expect.poll(() => output.locator('video.custom-background').evaluate((v: HTMLVideoElement) => v.paused)).toBeTruthy();
+});
+
+test('direct Bible projection does not add an item to the service', async ({page})=>{
+ await expect(page.locator('.program-select').first()).toBeVisible();
+ const count=await page.locator('.program-select').count();
+ const popup=page.waitForEvent('popup');await page.getByRole('button',{name:'Abrir proyección',exact:true}).click();const output=await popup;
+ await page.getByRole('button',{name:'Biblia',exact:true}).click();await page.getByLabel('Buscar en la Biblia').fill('Juan 3:16');await page.locator('.bible-result').click();await page.getByRole('button',{name:'Proyectar pasaje',exact:true}).click();
+ await expect(output.locator('.stage-text')).toContainText('Porque de tal manera');
+ await page.getByRole('button',{name:'Mi culto',exact:true}).click();await expect(page.locator('.program-select')).toHaveCount(count);
+});

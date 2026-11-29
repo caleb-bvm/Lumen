@@ -1,0 +1,113 @@
+LUMEN CHURCH - POWERPOINT CON EFECTOS PARA WINDOWS
+Entrega de integracion. Requiere ensayo en Windows antes del culto.
+
+ACTUALIZACION 2 - 22 SEPTIEMBRE 2026
+Si ya tenias el auxiliar: cierra su ventana, extrae este ZIP nuevo en otra
+carpeta y abre su iniciador. Copia el nuevo codigo en Lumen. No borres tu
+biblioteca ni las copias PPTX guardadas. Cambiar solo la pagina de Netlify
+no actualiza el auxiliar descargado anteriormente.
+Esta revision restaura y activa la ventana real, comprueba si esta visible
+y en el monitor elegido, y muestra el paso del error si PowerPoint falla.
+Windows puede enfocar PowerPoint al proyectar o avanzar: vuelve a los
+botones del panel de Lumen para controlar el culto. No se devuelven
+inmediatamente los controles al navegador al iniciar una animacion.
+Falta confirmar en tu Windows que esto resuelve la incidencia observada.
+
+REQUISITOS
+Windows 10/11, Windows PowerShell 5.1 y PowerPoint de escritorio instalado
+y funcionando. Prueba primero que tu archivo se presenta bien con F5.
+No instala PowerPoint ni modifica su licencia. No requiere Node.js,
+administrador, una cuenta de pago de Lumen ni subir el PPTX a internet.
+Usa Edge o Chrome actualizado. El auxiliar no se ejecuta en Mac.
+
+PRIMER USO
+1. Extrae este ZIP completo a una carpeta de tu Windows.
+2. Abre "Iniciar Lumen PowerPoint.cmd". Manten la ventana abierta.
+3. Abre el sitio Lumen actualizado, entra a Presentaciones y copia el
+   codigo de 64 caracteres del auxiliar en "Codigo del auxiliar".
+4. Pulsa Conectar PowerPoint. Si el navegador lo pide, permite el acceso
+   a la red local PARA TU SITIO LUMEN. No desactives el antivirus ni las
+   protecciones generales del navegador. Si una politica de tu equipo
+   bloquea scripts, consulta al administrador; no la cambies globalmente.
+5. Conecta el proyector. Con Windows+P elige Extender, no Duplicar.
+6. Elige la pantalla del proyector en el selector de PowerPoint de Lumen.
+7. Abre tambien la salida de Lumen, llevala a ESA MISMA pantalla y ponla
+   en pantalla completa. Esta ventana mostrara Biblia/PDF cuando se
+   oculte la presentacion nativa.
+8. Importa el .pptx con "Importar PPTX con efectos", revisa sus miniaturas,
+   anadelo al culto y pulsa Proyectar. Las miniaturas no tienen movimiento;
+   la ventana de PowerPoint en el proyector reproduce el archivo original.
+
+DURANTE EL CULTO
+- Las flechas inferiores avanzan primero los pasos de animacion definidos
+  por clic; despues avanzan a la siguiente diapositiva visible. La ultima
+  diapositiva se mantiene: no pasa a otro momento ni al escritorio.
+- Elegir una miniatura y Proyectar salta a esa diapositiva desde el inicio.
+  Proyectar la misma diapositiva reanuda su estado cuando estaba oculta.
+- Los cambios de diapositiva son manuales. Las animaciones automaticas
+  dentro de cada diapositiva se conservan; los intervalos automaticos de
+  cambio entre diapositivas del archivo no se activan en esta entrega.
+- Negro usa la pantalla negra de PowerPoint. Ocultar texto equivale a
+  negro en PPTX nativo, porque no se pueden separar letras y fondo.
+- Para un versiculo: ve a Biblia y pulsa Proyectar pasaje. La ventana de
+  PowerPoint se pausa/oculta, y la salida del navegador muestra el texto.
+- Para volver al mismo paso: Mi culto, selecciona el PPTX y pulsa
+  Reanudar PowerPoint. Proyectar envia la miniatura seleccionada.
+- Detener PowerPoint termina SOLO la presentacion abierta por el auxiliar.
+  Las otras presentaciones del usuario no se cierran.
+- No uses otra pestana para controlar el mismo auxiliar. Manten el equipo
+  despierto y Lumen visible. Si se pierde contacto durante 15 segundos,
+  PowerPoint queda en negro; reconecta y pulsa Proyectar explicitamente.
+- Si una orden no se confirma, NO se reintenta sola. Revisa el proyector;
+  si hace falta, pulsa Esc en PowerPoint y reconecta antes de continuar.
+
+ARCHIVOS Y RESPALDOS
+Se conserva una copia verificada de cada PPTX en:
+%LOCALAPPDATA%\LumenChurch\PowerPoint\presentaciones
+El nombre interno es su hash, no el nombre original. No se modifica tu
+original. Eliminar de la biblioteca de Lumen no borra esas copias ni
+interrumpe una presentacion. Guarda SIEMPRE tus originales por separado.
+Los respaldos JSON de Lumen incluyen miniaturas y referencias nativas,
+NO el PPTX. En otra Windows importa el original de nuevo y vuelve a
+anadirlo al culto. Cada instalacion tiene su propio identificador.
+Si borras datos del navegador, importa tu respaldo y conserva los PPTX.
+
+LIMITES DE ESTA ENTREGA
+- 30 MB, maximo 80 diapositivas. Se omiten las diapositivas ocultas.
+- Solo .pptx sin macros. No admite .ppt, .pptm, ActiveX, objetos OLE ni
+  relaciones externas (incluidos hipervinculos). Prepara una copia con
+  los videos y audios incrustados y sin enlaces externos.
+- El renderizado lo hace TU version de PowerPoint: fuentes que falten,
+  codecs no instalados, funciones de versiones mas nuevas y efectos
+  interactivos por clic en objetos requieren comprobacion en ese equipo.
+- Las miniaturas son estaticas y no representan los estados intermedios.
+- No convierte PDF en diapositivas animadas. PDF sigue usando el lector
+  de Lumen y su avance automatico habitual.
+- La integracion web y las pruebas con un auxiliar simulado se verifican
+  en desarrollo. El renderizado COM real, audio, enfoque de ventanas y
+  monitores se tienen que validar en Windows con PowerPoint.
+
+SEGURIDAD
+Escucha solo en 127.0.0.1:47631, no en la red de la iglesia ni en internet.
+Autoriza el origen HTTPS exacto de lumen-church-283052.netlify.app y los
+origenes locales de desarrollo de Lumen. Usa un codigo aleatorio por
+sesion; no lo compartas. No se guarda en disco ni en respaldos de Lumen.
+El archivo se valida antes de abrirlo. PowerPoint lo abre en solo lectura
+y con macros desactivadas para esa apertura; se restaura despues la
+configuracion anterior de la aplicacion. No ejecutes archivos desconocidos.
+El iniciador permite ejecutar ESTE script en ESE proceso; no cambia la
+politica permanente de Windows. No se instala como servicio ni al inicio.
+
+ENSAYO OBLIGATORIO ANTES DEL PRIMER CULTO
+Prueba 1) PDF, 2) PPTX con fundido y otra transicion, 3) tres animaciones
+por clic, 4) animacion automatica, 5) audio/video si los usaras, 6) Negro,
+7) PPTX > Biblia > PPTX y PDF, 8) final de presentacion, 9) desconexion,
+10) dos pantallas, 11) reinicio del auxiliar y reimportacion.
+Comprueba que no aparece el escritorio del operador en el proyector.
+Para una comprobacion basica sin PowerPoint, desde esta carpeta ejecuta:
+powershell.exe -NoProfile -STA -File .\Lumen-PowerPoint.ps1 -SelfTest
+
+ACTUALIZACION DEL SITIO
+Esta descarga debe venir de la version actualizada de Lumen. Actualiza
+Netlify subiendo dist al proyecto existente; luego recarga el navegador
+fuera del culto y pulsa Actualizar ahora si aparece el aviso.

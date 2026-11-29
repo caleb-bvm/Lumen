@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const fixture = 'output/rvr1960/rvr1960-lumen.json';
+test('RVR1960 imports, compares, projects and survives an offline reload', async ({ page, context }) => {
+  await page.goto('/');
+  const popup = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Abrir proyección', exact: true }).click();
+  const output = await popup;
+  await expect(page.locator('.output-state')).toContainText('Salida conectada');
+  await page.getByRole('button', { name: 'Biblia', exact: true }).click();
+  let remoteBibleRequests = 0;
+  page.on('request', r => { if (r.url().includes('/bible/rvr1960.json')) remoteBibleRequests++; });
+  await page.getByLabel('Archivo Reina-Valera 1960').setInputFiles(fixture);
+  await expect(page.getByRole('status').filter({ hasText: 'Reina-Valera 1960 instalada' })).toBeVisible();
+  await expect(page.getByLabel('Versión bíblica', { exact: true })).toHaveValue('rvr1960');
+  await page.getByLabel('Buscar en la Biblia').fill('Juan 3:16');
+  await expect(page.locator('.bible-result')).toHaveCount(1); await page.locator('.bible-result').click();
+  await page.getByLabel('Comparar con').selectOption('rv1909');
+  await expect(page.locator('.comparison-text').first()).not.toContainText('Abriendo');
+  await page.getByRole('button', { name: 'Proyectar pasaje', exact: true }).click();
+  await expect(output.locator('.stage-subtitle')).toHaveText('Juan 3:16 · Reina-Valera 1960');
+  await expect(output.locator('.stage-text')).toContainText('de tal manera amó Dios al mundo');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(async () => !!await caches.match('/index.html', { ignoreSearch: true }))).toBe(true);
+  await context.setOffline(true); await page.reload();
+  await page.getByRole('button', { name: 'Biblia', exact: true }).click();
+  await expect(page.getByLabel('Versión bíblica', { exact: true })).toHaveValue('rvr1960');
+  await page.getByLabel('Buscar en la Biblia').fill('Apocalipsis 22:21');
+  await expect(page.locator('.bible-result')).toHaveCount(1); await page.locator('.bible-result').click();
+  await page.getByRole('button', { name: 'Proyectar pasaje', exact: true }).click();
+  await expect(output.locator('.stage-subtitle')).toHaveText('Apocalipsis 22:21 · Reina-Valera 1960');
+  await expect(output.locator('.stage-text')).toContainText('La gracia de nuestro Señor Jesucristo');
+  expect(remoteBibleRequests).toBe(0);
+  await page.screenshot({ path: 'artifacts/lumen-rvr1960-integrada.png', fullPage: true });
+  await output.screenshot({ path: 'artifacts/lumen-rvr1960-proyeccion.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test('invalid import keeps the other Bibles available', async ({ page }) => {
+  await page.goto('/'); await page.getByRole('button', { name: 'Biblia', exact: true }).click();
+  const data = JSON.parse(readFileSync(fixture, 'utf8')); data.verses[0].text = 'Alterado';
+  await page.getByLabel('Archivo Reina-Valera 1960').setInputFiles({ name: 'rvr1960-lumen.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page.locator('.bible-import [role=alert]')).toContainText('no coincide');
+  await expect(page.getByLabel('Versión bíblica', { exact: true })).toHaveValue('rv1909');
+  await expect(page.getByRole('heading', { name: 'Salmos 23', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Importar Reina-Valera 1960' })).toBeEnabled();
+});

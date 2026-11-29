@@ -1,0 +1,37 @@
+.presentation-drop { border: 1px dashed var(--line); border-radius: 14px; padding: 25px; display: flex; gap: 18px; align-items: center; background: var(--panel); }
+.presentation-drop > svg { color: var(--accent); }
+.presentation-drop.dragging { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.presentation-drop > div { min-width: 0; }
+.presentation-drop > svg, .presentation-notice > svg { flex-shrink: 0; }
+.presentation-help { border: 1px solid var(--line); padding: 16px; border-radius: 10px; margin: 18px 0; font-size: 13px; line-height: 1.7; }
+.presentation-help summary { cursor: pointer; color: var(--accent); }
+.presentation-help p { color: var(--muted); margin-top: 12px; }
+.presentation-library .page-title { flex-wrap: wrap; gap: 18px; }
+.presentation-drop p { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.presentation-notice { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; line-height: 1.8; color: var(--muted); margin: 18px 0; }
+.presentation-notice svg { margin-top: 4px; }
+.presentation-progress { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; margin: 18px 0; font-size: 13px; color: var(--accent); }
+.presentation-error { background: #9b6e2520; border: 1px solid #b4863760; padding: 16px; margin: 18px 0; border-radius: 10px; font-size: 13px; line-height: 1.7; }
+.presentation-workspace { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; margin-top: 28px; }
+.presentation-list { display: flex; flex-direction: column; gap: 12px; }
+.presentation-list > button { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel); text-align: left; }
+.presentation-list > button.selected, .presentation-thumbnails button.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.presentation-cover { aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: 5px; }
+.presentation-cover img, .presentation-preview img, .presentation-thumbnails img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.presentation-list strong { display: block; font-size: 12px; margin-top: 12px; overflow-wrap: anywhere; }
+.presentation-list > button > span { display: block; font-size: 11px; color: var(--muted); margin-top: 5px; }
+.presentation-review { min-width: 0; }
+.presentation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.presentation-remove-cue { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 20px 18px; }
+.presentation-remove-cue > span { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.presentation-review .section-heading { flex-wrap: wrap; gap: 14px; }
+.presentation-review h2 { overflow-wrap: anywhere; }
+.presentation-review .section-heading p { margin-top: 7px; overflow-wrap: anywhere; }
+.presentation-preview { background: #000; height: clamp(180px, 38vh, 400px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.presentation-controls { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 18px 0; font-size: 12px; }
+.presentation-thumbnails { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; margin: 20px 0; }
+.presentation-thumbnails button { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; padding: 0; }
+.presentation-thumbnails button span { position: absolute; bottom: 3px; right: 4px; background: #000b; color: #fff; padding: 1px 5px; border-radius: 3px; font-size: 10px; }
+.stage.stage-original-slide { background: #000; }
+.stage-original-slide .stage-media { object-fit: contain; }
+@media (max-width: 800px) { .presentation-workspace { grid-template-columns: 1fr; } .presentation-list { flex-direction: row; overflow-x: auto; padding: 2px; } .presentation-list > button { flex: 0 0 160px; } .presentation-controls { gap: 10px; } .presentation-drop { padding: 18px; } }

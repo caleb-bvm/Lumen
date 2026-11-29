@@ -1,0 +1,18 @@
+.presentation-autoplay { margin: 0 20px 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.autoplay-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.autoplay-heading > svg { color: var(--accent); }
+.autoplay-heading > span { margin-left: auto; font-size: 10px; color: var(--muted); }
+.autoplay-heading > .autoplay-running { color: var(--accent); }
+.autoplay-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin: 14px 0; }
+.autoplay-fields label { font-size: 12px; margin: 0; }
+.autoplay-fields input[type=number] { width: 115px; margin-top: 6px; }
+.autoplay-fields .autoplay-loop { display: flex; flex-direction: row; align-items: center; gap: 9px; }
+.autoplay-fields input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.autoplay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.autoplay-status { color: var(--accent); font-size: 12px; }
+.autoplay-hint, .presentation-autoplay > p { font-size: 11px; line-height: 1.7; margin-top: 12px; color: var(--muted); }
+.autoplay-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px; margin-bottom: 22px; border: 1px solid var(--accent); border-radius: 12px; background: var(--panel); }
+.autoplay-banner > div { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.autoplay-banner strong { font-size: 13px; color: var(--accent); }
+.autoplay-banner span { font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) { .presentation-autoplay { margin: 0 12px 14px; padding: 12px; } }

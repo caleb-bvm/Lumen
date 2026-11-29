@@ -1,0 +1,12 @@
+{
+  "version": "SBLM",
+  "source": "https://ebible.org/Scriptures/spablm_vpl.zip",
+  "license": "Dominio público · David Williams y Michael Paul Johnson",
+  "licenseUrl": "https://ebible.org/spablm/copyright.htm",
+  "retrieved": "2026-09-11",
+  "sourceSha256": "0d3691a1807192b1507cc9fe892808eb2985899973d00d83753471a9939f3a9d",
+  "books": 81,
+  "verses": 38058,
+  "modifications": "Conversión de formato VPL a JSON. Texto sin modificaciones. Se preservan todos los libros y registros del archivo fuente; no incluye notas de estudio.",
+  "notice": "Borrador en revisión. Incluye libros deuterocanónicos/apócrifos."
+}

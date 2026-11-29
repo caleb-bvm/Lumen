@@ -1,0 +1,18 @@
+.bible-direct { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-bottom: 24px; }
+.bible-direct.active { border-color: var(--accent); }
+.bible-direct-message { display: flex; align-items: flex-start; gap: 12px; flex: 1 1 350px; min-width: 0; }
+.bible-direct-message > svg { color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+.bible-direct-message strong { font-size: 14px; }
+.bible-direct-message p, .bible-direct-hint, .bible-parts-hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.bible-direct-message p { margin-top: 6px; }
+.bible-direct-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bible-direct-hint { flex-basis: 100%; }
+.bible-parts-hint { margin-top: 16px; }
+.bible-direct .button { white-space: normal; }
+.bible-page .verse[aria-current="true"] { box-shadow: inset 3px 0 var(--accent); }
+@media (max-width: 720px) { .bible-direct { padding: 15px; } .bible-direct-actions { width: 100%; } .bible-direct-actions .button { flex: 1; font-size: 11px; } }
+
+.bible-import { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 18px; margin-bottom: 18px; border: 1px solid var(--border); border-radius: 12px; }
+.bible-import > div { flex: 1 1 280px; }
+.bible-import p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+.bible-import > p { flex-basis: 100%; }

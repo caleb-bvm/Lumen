@@ -1,0 +1,12 @@
+{
+  "version": "VBL",
+  "source": "https://ebible.org/Scriptures/spavbl_vpl.zip",
+  "license": "CC BY-SA 4.0 · © 2018–2020 Jonathan Gallagher y Shelly Barrios de Avila",
+  "licenseUrl": "https://ebible.org/spavbl/copyright.htm",
+  "retrieved": "2026-09-11",
+  "sourceSha256": "89192359b0638008d2f4a737fec2b4c14864fa2dc60b4fc3e3368b633a82f580",
+  "books": 66,
+  "verses": 31102,
+  "modifications": "Conversión de formato VPL a JSON. Texto sin modificaciones. Se preservan todos los libros y registros del archivo fuente; no incluye notas de estudio.",
+  "notice": "La edición JSON del texto bíblico se redistribuye bajo CC BY-SA 4.0. https://creativecommons.org/licenses/by-sa/4.0/"
+}

@@ -1,0 +1,13 @@
+node_modules/
+node_modules-cloud-backup-20260914/
+dist/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store
+.pnpm-store/
+artifacts/
+.local/

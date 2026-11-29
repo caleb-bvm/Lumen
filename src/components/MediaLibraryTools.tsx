@@ -1,0 +1,24 @@
+import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Search, FolderOpen, Pencil, Trash2 } from 'lucide-react';
+import type { MediaAsset } from '../core/model';
+import { normalize } from '../core/model';
+import { removeUnusedMedia, renameMedia } from '../core/mediaLibrary';
+import { storageSize } from '../core/storage';
+const mediaSize=(bytes:number)=>bytes<1048576?`${Math.ceil(bytes/1024)} KB`:storageSize(bytes);
+import { Modal } from './Modal';
+import './workspace-polish.css';
+export function MediaLibraryTools({media,render,onNotice}:{media:MediaAsset[];render:(asset:MediaAsset)=>ReactNode;onNotice:(text:string)=>void}){
+ const [query,setQuery]=useState('');const [kind,setKind]=useState('all');const [order,setOrder]=useState('recent');const [limit,setLimit]=useState(24);
+ const [target,setTarget]=useState<MediaAsset>();const [action,setAction]=useState<'rename'|'delete'>('rename');const [name,setName]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ const filtered=useMemo(()=>media.filter(m=>(kind==='all'||m.type===kind)&&normalize(m.name).includes(normalize(query))).sort((a,b)=>order==='size'?b.size-a.size:order==='name'?a.name.localeCompare(b.name,'es'):b.createdAt-a.createdAt),[media,query,kind,order]);
+ const open=(m:MediaAsset,a:'rename'|'delete')=>{setTarget(m);setName(m.name);setAction(a);setError('');};
+ const commit=async()=>{if(!target||busy)return;setBusy(true);setError('');try{if(action==='rename'){await renameMedia(target.id,name);onNotice('Nombre actualizado en la biblioteca.');}else{await removeUnusedMedia(target.id);onNotice('Archivo eliminado de la biblioteca.');}setTarget(undefined);}catch(e){setError(e instanceof Error?e.message:'No se pudo completar la operación.');}finally{setBusy(false);}};
+ return <section className="media-manager" aria-label="Organizar biblioteca multimedia">
+  <div className="media-library-toolbar"><label className="media-search"><Search size={17}/><span className="sr-only">Buscar archivos</span><input aria-label="Buscar archivos" placeholder="Busca una imagen o un video…" value={query} onChange={e=>{setQuery(e.target.value);setLimit(24);}}/></label><label>Mostrar<select aria-label="Tipo de archivo" value={kind} onChange={e=>{setKind(e.target.value);setLimit(24);}}><option value="all">Todos los archivos</option><option value="image">Imágenes</option><option value="video">Videos</option></select></label><label>Ordenar<select aria-label="Ordenar archivos" value={order} onChange={e=>setOrder(e.target.value)}><option value="recent">Más recientes</option><option value="name">Nombre A–Z</option><option value="size">Mayor tamaño</option></select></label></div>
+  <div className="media-results-summary" aria-live="polite"><span>{filtered.length} {filtered.length===1?'archivo':'archivos'}{query||kind!=='all'?' encontrados':''}</span><span>{mediaSize(filtered.reduce((n,m)=>n+m.size,0))}</span></div>
+  {!filtered.length?<div className="media-empty"><FolderOpen size={32}/><h3>{media.length?'No encontramos ese archivo':'Tu biblioteca empieza aquí'}</h3><p>{media.length?'Prueba otro nombre o cambia el filtro.':'Sube tus imágenes y videos. Quedarán guardados aquí; tú decides cuándo añadirlos al culto.'}</p>{media.length>0&&<button className="button" onClick={()=>{setQuery('');setKind('all');}}>Mostrar todos</button>}</div>:<div className="media-grid">{filtered.slice(0,limit).map(asset=><div className="managed-media" key={asset.id}>{render(asset)}<div className="managed-media-actions"><button className="button compact" onClick={()=>open(asset,'rename')} aria-label={`Renombrar ${asset.name}`}><Pencil size={13}/>Renombrar</button><button className="button compact" onClick={()=>open(asset,'delete')} aria-label={`Eliminar ${asset.name}`}><Trash2 size={13}/>Eliminar</button></div></div>)}</div>}
+  {filtered.length>limit&&<button className="button media-load-more" onClick={()=>setLimit(n=>n+24)}>Mostrar más archivos ({filtered.length-limit})</button>}
+  {target&&<Modal title={action==='rename'?'Renombrar archivo':'Eliminar de la biblioteca'} onClose={()=>{if(!busy)setTarget(undefined);}}>{action==='rename'?<label>Nombre del archivo<input autoFocus value={name} maxLength={200} onChange={e=>setName(e.target.value)}/></label>:<><p>Vas a eliminar <strong>{target.name}</strong> de Lumen y liberar {mediaSize(target.size)}.</p><p className="muted small">El original de tu computadora no se modifica. Si se usa en un culto, tema o salida, Lumen impedirá eliminarlo.</p></>}{error&&<p role="alert" className="manager-error">{error}</p>}<div className="modal-footer"><button className="button" disabled={busy} onClick={()=>setTarget(undefined)}>Cancelar</button><button className="button primary" disabled={busy||(action==='rename'&&!name.trim())} onClick={()=>void commit()}>{busy?'Guardando…':action==='rename'?'Guardar nombre':'Eliminar archivo'}</button></div></Modal>}
+ </section>;
+}
